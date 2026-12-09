@@ -1,0 +1,13 @@
+import { useEffect, useState } from 'react';
+import { BookOpen, RefreshCw, Search } from 'lucide-react';
+import api, { getErrorMessage } from '../api';
+
+export default function AdminCourses() {
+  const [courses, setCourses] = useState([]); const [query, setQuery] = useState(''); const [error, setError] = useState(''); const [busy, setBusy] = useState(true);
+  async function load() { setBusy(true); setError(''); try { const response = await api.get('/admin/courses'); setCourses(response.data.courses); } catch (err) { setError(getErrorMessage(err)); } finally { setBusy(false); } }
+  useEffect(()=>{load();},[]);
+  const filtered = courses.filter(course => `${course.name} ${course.semester} ${course.owner?.name} ${course.owner?.email}`.toLowerCase().includes(query.toLowerCase()));
+  return <div className="admin-dashboard-page"><div className="admin-page-heading"><div><p className="admin-eyebrow">ACADEMIC CONTENT</p><h1>All Courses</h1><p>View courses created on the platform and their owners.</p></div><button className="admin-outline-button" onClick={load} disabled={busy}><RefreshCw size={15}/> Refresh</button></div>{error&&<div className="alert error-alert">{error}</div>}
+    <section className="admin-panel admin-table-panel"><div className="admin-table-toolbar"><div className="admin-search-box"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search courses or students"/></div><span className="admin-count-pill">{courses.length} courses</span></div><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Course</th><th>Semester</th><th>Owner</th><th>Created</th></tr></thead><tbody>{busy?<tr><td colSpan="4" className="admin-table-empty">Loading...</td></tr>:filtered.length?filtered.map(course=><tr key={course._id}><td><div className="admin-table-person"><span className="admin-course-mini"><BookOpen size={16}/></span><strong>{course.name}</strong></div></td><td>{course.semester}</td><td><div className="admin-owner-cell"><strong>{course.owner?.name||'Unknown'}</strong><small>{course.owner?.email||''}</small></div></td><td>{new Date(course.createdAt).toLocaleDateString()}</td></tr>):<tr><td colSpan="4" className="admin-table-empty">No courses found.</td></tr>}</tbody></table></div><div className="admin-table-foot">Courses are shown here for monitoring only. Students' course data is left unchanged.</div></section>
+  </div>;
+}
